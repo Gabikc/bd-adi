@@ -1,0 +1,9 @@
+﻿Pedido;Data;Cliente;Telefone;Cidade;Produto;Preço;Qtd;Vendedor
+1001;03/01/2025;Ana Souza;(81) 99999-1111;Recife;Fone Bluetooth;199,90;1;Carla
+1002;03/01/2025;Bruno Lima;(81) 98888-2222;Olinda;Carregador USB-C;59,90;2;Diego
+1003;04/01/2025;Ana Souza;(81) 97777-3333;Recife;Capa de celular;39,90;1;Carla
+1004;05/01/2025;ana souza;(81) 99999-1111;recife;Fone Bluetooth;189,90;1;Carla
+1005;32/01/2025;Carlos Melo;(81) 96666-0000;Jaboatão;Smartwatch;899,00;1;Diego
+1006;06/01/2025;Bruno Lima;(81) 98888-2222;Olinda;Carregador USB-C;59,90;dois;Diego
+1006;06/01/2025;Dani Rocha;(81) 95555-4444;Recife;Smartwatch;899,00;1;Carla
+1008;07/01/2025;Eva Santos;(81) 94444-5555;Paulista;Fone Bluetooth;199,90;-1;???

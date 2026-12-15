@@ -689,3 +689,4 @@ table.perm th,table.perm td{padding:7px 8px}
 .hb.hl .hb-t i{background:var(--acc)}
 .hb b{font:600 .86rem var(--mf);text-align:right}
 @media (max-width:640px){ .hb{grid-template-columns:1fr 3.5em}.hb-l{grid-column:1/-1} }
+.sheet span.cell:hover{background:none;outline:none}
