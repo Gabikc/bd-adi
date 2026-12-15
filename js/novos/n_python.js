@@ -147,7 +147,7 @@ plt.show()`) },
         T(['Mensagem', 'Causa provável', 'Solução'], [
           ["ModuleNotFoundError: No module named 'mysql'", 'Biblioteca não instalada nesse Python', 'python -m pip install mysql-connector-python e conferir o interpretador do VS Code'],
           ['1045 Access denied', 'Usuário ou senha errados', 'Testar o mesmo login no DBeaver'],
-          ["2003 Can't connect to MySQL server", 'Servidor parado', 'Iniciar o serviço MySQL80 (Windows: Serviços)'],
+          ["2003 Can't connect to MySQL server", 'Servidor parado', 'Iniciar o serviço MySQL (no Windows, em Serviços: MySQL84, MySQL97…)'],
           ["1049 Unknown database 'streaming'", 'O banco não foi criado', 'Rodar o script da Aula 3 no DBeaver'],
           ['1142 … command denied', 'Usuário sem privilégio', 'Usar outro usuário ou pedir o GRANT'],
           ['UserWarning: pandas only supports SQLAlchemy…', 'Conexão do mysql-connector passada ao pandas', 'Usar create_engine do SQLAlchemy'],

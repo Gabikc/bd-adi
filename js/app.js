@@ -46,10 +46,12 @@ function buildIndex() {
     p.E.forEach((t, i) => INDEX.push({ title: t.o.t, where: where + ' · Laboratório', href: `${base}/l/${i}`, n: norm(t.o.t + ' ' + strip(t.o.d)), w: 2 }));
     p.A.forEach((t, i) => INDEX.push({ title: t.o.t, where: where + ' · Prática', href: `${base}/p/${i}`, n: norm(t.o.t + ' ' + strip(t.o.d) + ' ' + (t.o.items ? t.o.items.map((x) => (Array.isArray(x) ? x[0] : x.t || '')).join(' ') : '')), w: 1 }));
   }));
+  PREP.forEach((st) => INDEX.push({ title: 'Instalar: ' + st.t, where: 'Preparação do ambiente', href: '#/preparacao', n: norm(st.t + ' instalar instalação ' + st.why + ' ' + strip(st.all || '') + ' ' + (st.os ? strip(Object.values(st.os).join(' ')) : '') + ' ' + st.errors.map((e) => e[0]).join(' ')), w: 3 }));
   Object.entries(GLOSS).forEach(([k, g]) => INDEX.push({ title: k.toUpperCase(), where: 'Comando SQL · ' + g.c, href: '#/comandos/' + encodeURIComponent(k), n: norm(k + ' ' + g.d), w: 2, kw: k }));
 }
 const COMMANDS = () => [
   ...AULAS.map((a) => ({ title: `Aula ${a.n} · ${a.title}`, where: 'Ir para a aula', href: `#/aula/${a.n}`, icon: 'book' })),
+  { title: 'Preparação do ambiente', where: 'Instalar MySQL, DBeaver, VS Code, Python e brModelo', href: '#/preparacao', icon: 'download' },
   { title: 'Console SQL', where: 'Executar SQL na base streaming', href: '#/console', icon: 'terminal' },
   { title: 'Prancheta E-R', where: 'Desenhar um diagrama entidade-relacionamento', href: '#/prancheta', icon: 'layers' },
   { title: 'Comandos SQL', where: 'Glossário de comandos', href: '#/comandos', icon: 'code' },
@@ -91,6 +93,7 @@ function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add
 function buildSide(curA, curP) {
   const tool = (h, i, t) => `<a class="tool" href="${h}" ${location.hash.startsWith(h) ? 'aria-current="page"' : ''}>${ic(i, 17)}<span>${t}</span></a>`;
   $('#side').innerHTML = `<a class="homelink" href="#/" ${!location.hash || location.hash === '#/' ? 'aria-current="page"' : ''}>${ic('home', 17)} Início</a>
+    <a class="tool prep-link" href="#/preparacao" ${location.hash.startsWith('#/preparacao') ? 'aria-current="page"' : ''}>${ic('download', 17)}<span>Preparação do ambiente</span><span class="pd" style="--p:${prepCount() / PREP.length}" title="${prepCount()} de ${PREP.length} etapas"></span></a>
     <div class="side-h">Aulas</div>
     <ol class="trail">${AULAS.map((a) => { const on = curA === a; const pr = aulaProg(a); return `<li data-acc="${a.acc}" class="${on ? 'open' : ''}"><a class="ta" href="#/aula/${a.n}" ${on && curP == null ? 'aria-current="page"' : ''}><span class="nb">${a.n}</span><span class="nm">${a.short}</span><span class="pd" style="--p:${pr.v / pr.tot}" title="${pr.v} de ${pr.tot} partes vistas"></span></a>${on ? `<ol class="parts">${a.parts.map((p, i) => `<li><a href="#/aula/${a.n}/${i + 1}" ${curP === i ? 'aria-current="page"' : ''}><span class="pk ${VISITED[pkey(a, i)] ? 'done' : ''}">${VISITED[pkey(a, i)] ? ic('check', 11) : i + 1}</span>${p.t}</a></li>`).join('')}</ol>` : ''}</li>`; }).join('')}</ol>
     <div class="side-h">Ferramentas</div>
@@ -117,6 +120,7 @@ function renderHome() {
     <div class="hero-er"><div class="hero-er-h"><span>A base que você vai construir</span><span class="muted">${ic('move', 13)} arraste as entidades</span></div>${streamER()}</div>
   </section>
 
+  <a class="prep-cta" href="#/preparacao"><span class="ti">${ic('download', 20)}</span><span class="pc-t"><b>Antes da primeira aula: prepare o seu computador</b><span>Tutoriais de instalação do MySQL, DBeaver, VS Code, Python e brModelo para Windows, macOS e Linux.</span></span><span class="pc-p">${prepCount()} de ${PREP.length} ${ic('right', 16)}</span></a>
   <h2 class="sec">As aulas</h2>
   <div class="aulas">${AULAS.map((a) => { const pr = aulaProg(a); return `<a class="acard" data-acc="${a.acc}" href="#/aula/${a.n}"><div class="acard-top"><span class="anum">${String(a.n).padStart(2, '0')}</span><span class="aprog"><i style="width:${pr.v / pr.tot * 100}%"></i></span></div><h3>${a.title}</h3><p>${a.blurb}</p><ul class="aparts">${a.parts.map((p, i) => `<li class="${VISITED[pkey(a, i)] ? 'done' : ''}">${VISITED[pkey(a, i)] ? ic('check', 12) : '<i></i>'}${p.t}</li>`).join('')}</ul></a>`; }).join('')}</div>
 
@@ -276,6 +280,7 @@ function fallbackCopy(t, done) { const ta = document.createElement('textarea'); 
 function route() {
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
   $('#pop').hidden = true;
+  if (!$('#kpal').hidden) closeK();
   if (parts[0] === 'aula') {
     const a = findAula(parts[1]);
     if (!a) { renderHome(); buildSide(); return; }
@@ -283,6 +288,7 @@ function route() {
     return;
   }
   if (parts[0] === 'console') { document.title = 'Console SQL · Banco de Dados'; buildSide(); renderConsole($('#view')); window.scrollTo(0, 0); return; }
+  if (parts[0] === 'preparacao') { buildSide(); renderPreparacao($('#view')); window.scrollTo(0, 0); return; }
   if (parts[0] === 'prancheta') { buildSide(); renderPranchetaPage(); window.scrollTo(0, 0); return; }
   if (parts[0] === 'comandos') { buildSide(); renderComandos(parts[1]); return; }
   buildSide(); renderHome(); window.scrollTo(0, 0);
