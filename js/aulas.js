@@ -17,10 +17,10 @@ const AULAS = [
     goals: ['Explicar o papel do banco de dados e do SGBD num fluxo de dados', 'Ligar problemas comuns de planilhas aos recursos do SGBD: transações, integridade, controle de acesso', 'Distinguir bancos transacionais, analíticos e outros tipos (documentos, chave-valor, vetorial)'],
     parts: [
       { t: 'Banco de dados e SGBD', d: 'Por que estudar BD, o que é um banco de dados, o que um SGBD faz e as garantias ACID.',
-        topics: [...ALL('n1a', 'topics'), ['a1', 2, { g: 'Por que estudar banco de dados' }], ...ALL('a2', 'topics'), ['a1', 4, { g: 'Referências' }]],
+        topics: [...ALL('n1a', 'topics'), ['a1', 2, { g: 'Por que estudar banco de dados' }], ...R('a2', 0, 4), ['n1x', 0], ...R('a2', 5, 10), ['n1x', 1], ['a1', 4, { g: 'Referências' }], ['n1x', 2]],
         examples: [['a1', 0], ['a2', 0], ['a2', 1]],
         activities: [['n1a', 0], ['a1', 0], ['a2', 0], ['a2', 1], ['a1', 1], ['a2', 2]],
-        checks: [...ALL('a1', 'challenges'), ...ALL('a2', 'challenges')] },
+        checks: [...ALL('a1', 'challenges'), ...ALL('a2', 'challenges'), ...ALL('n1x', 'challenges')] },
       { t: 'Estudo de caso: Loja Bella', d: 'Uma planilha de vendas cheia de problemas e a proposta de um banco de dados.',
         topics: ALL('n1c', 'topics'), examples: ALL('n1c', 'examples'), activities: ALL('n1c', 'activities'), checks: ALL('n1c', 'challenges') },
     ] },
