@@ -12,6 +12,11 @@ const strip = (h) => String(h || '').replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/
 let VISITED = store.get('bdesp_visit', {});
 const markVisit = (k) => { if (!VISITED[k]) { VISITED[k] = 1; store.set('bdesp_visit', VISITED); } };
 const pkey = (a, pi) => aulaKey(a) + '.' + pi;
+/* ---------- liberação para os alunos (js/config.js) ---------- */
+const PROF = () => !!store.get('bdesp_prof', false);
+const LIB = typeof LIBERACAO !== 'undefined' ? LIBERACAO : { aulas: AULAS.map((a) => a.n), complementar: true, ferramentas: true };
+const isOpen = (a) => PROF() || (a.complementar ? !!LIB.complementar : (LIB.aulas || []).includes(a.n));
+const toolsOpen = () => PROF() || !!LIB.ferramentas;
 const plural = (n, s, p) => `${n} ${n === 1 ? s : p}`;
 
 /* ---------- montagem: resolve as referências das partes ---------- */
@@ -39,7 +44,7 @@ function aulaProg(a) { const v = a.parts.filter((p, i) => VISITED[pkey(a, i)]).l
 let INDEX = [];
 function buildIndex() {
   INDEX = [];
-  ALL_AULAS().forEach((a) => a.parts.forEach((p, pi) => {
+  ALL_AULAS().filter(isOpen).forEach((a) => a.parts.forEach((p, pi) => {
     const base = `#/aula/${aulaKey(a)}/${pi + 1}`;
     const where = `${a.complementar ? 'Complementar' : 'Aula ' + a.n} · ${p.t}`;
     p.T.forEach((t, i) => INDEX.push({ title: t.o.t, where: where + ' · Conceitos', href: `${base}/c/${i}`, n: norm(t.o.t + ' ' + strip(t.o.h)), w: 3 }));
@@ -47,15 +52,16 @@ function buildIndex() {
     p.A.forEach((t, i) => INDEX.push({ title: t.o.t, where: where + ' · Prática', href: `${base}/p/${i}`, n: norm(t.o.t + ' ' + strip(t.o.d) + ' ' + (t.o.items ? t.o.items.map((x) => (Array.isArray(x) ? x[0] : x.t || '')).join(' ') : '')), w: 1 }));
   }));
   PREP.forEach((st) => INDEX.push({ title: 'Instalar: ' + st.t, where: 'Preparação do ambiente', href: '#/preparacao', n: norm(st.t + ' instalar instalação ' + st.why + ' ' + strip(st.all || '') + ' ' + (st.os ? strip(Object.values(st.os).join(' ')) : '') + ' ' + st.errors.map((e) => e[0]).join(' ')), w: 3 }));
-  Object.entries(GLOSS).forEach(([k, g]) => INDEX.push({ title: k.toUpperCase(), where: 'Comando SQL · ' + g.c, href: '#/comandos/' + encodeURIComponent(k), n: norm(k + ' ' + g.d), w: 2, kw: k }));
+  if (toolsOpen()) Object.entries(GLOSS).forEach(([k, g]) => INDEX.push({ title: k.toUpperCase(), where: 'Comando SQL · ' + g.c, href: '#/comandos/' + encodeURIComponent(k), n: norm(k + ' ' + g.d), w: 2, kw: k }));
 }
 const COMMANDS = () => [
   ...AULAS.map((a) => ({ title: `Aula ${a.n} · ${a.title}`, where: 'Ir para a aula', href: `#/aula/${a.n}`, icon: 'book' })),
   { title: 'Preparação do ambiente', where: 'Instalar MySQL, DBeaver, VS Code, Python e brModelo', href: '#/preparacao', icon: 'download' },
-  { title: 'Console SQL', where: 'Executar SQL na base streaming', href: '#/console', icon: 'terminal' },
-  { title: 'Prancheta E-R', where: 'Desenhar um diagrama entidade-relacionamento', href: '#/prancheta', icon: 'layers' },
-  { title: 'Comandos SQL', where: 'Glossário de comandos', href: '#/comandos', icon: 'code' },
-  { title: 'SQL procedural (complementar)', where: 'Views, procedures, functions e triggers', href: '#/aula/extra', icon: 'grid' },
+  ...(toolsOpen() ? [
+    { title: 'Console SQL', where: 'Executar SQL na base streaming', href: '#/console', icon: 'terminal' },
+    { title: 'Prancheta E-R', where: 'Desenhar um diagrama entidade-relacionamento', href: '#/prancheta', icon: 'layers' },
+    { title: 'Comandos SQL', where: 'Glossário de comandos', href: '#/comandos', icon: 'code' }] : []),
+  ...(isOpen(EXTRA) ? [{ title: 'SQL procedural (complementar)', where: 'Views, procedures, functions e triggers', href: '#/aula/extra', icon: 'grid' }] : []),
   { title: 'Alternar tema claro ou escuro', where: 'Aparência', act: () => toggleTheme(), icon: 'moon' },
 ];
 
@@ -66,9 +72,10 @@ function buildShell() {
     <button class="iconbtn menu-btn" id="menu" aria-label="Mostrar ou ocultar o menu">${ic('menu')}</button>
     <a class="brand" href="#/"><span class="logo">${ic('db', 17)}</span><span class="bt"><b>Banco de Dados</b><small>Especialização em Análise de Dados e IA</small></span></a>
     <button class="searchbtn" id="open-k" aria-label="Buscar ou ir para (Ctrl+K)">${ic('search', 17)}<span>Buscar ou ir para…</span><kbd>Ctrl K</kbd></button>
-    <a class="iconbtn" href="#/console" title="Console SQL" aria-label="Console SQL">${ic('terminal')}</a>
+    ${toolsOpen() ? `<a class="iconbtn" href="#/console" title="Console SQL" aria-label="Console SQL">${ic('terminal')}</a>` : ''}
     <button class="iconbtn" id="theme" aria-label="Alternar tema claro e escuro"></button>
   </header>
+  ${PROF() ? `<div class="profbar">${ic('lock', 14)} <b>Modo professora</b><span>Você vê todo o conteúdo. Os alunos veem só o que está liberado em <code>js/config.js</code>.</span><button class="smallbtn" id="prof-off">Sair</button></div>` : ''}
   <div class="scrim" id="scrim"></div>
   <div class="app">
     <nav class="side" id="side" aria-label="Aulas"></nav>
@@ -82,6 +89,7 @@ function buildShell() {
   $('#scrim').onclick = () => toggleSide(false);
   $('#theme').onclick = toggleTheme;
   $('#open-k').onclick = openK;
+  const po = $('#prof-off'); if (po) po.onclick = () => { store.set('bdesp_prof', false); location.hash = '#/'; location.reload(); };
   syncThemeIcon();
 }
 function toggleSide(on) { const s = $('#side'); const v = on == null ? !s.classList.contains('on') : on; s.classList.toggle('on', v); $('#scrim').classList.toggle('on', v); }
@@ -91,22 +99,23 @@ function syncThemeIcon() { $('#theme').innerHTML = ic(isDark() ? 'sun' : 'moon')
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 1800); }
 
 function buildSide(curA, curP) {
-  const tool = (h, i, t) => `<a class="tool" href="${h}" ${location.hash.startsWith(h) ? 'aria-current="page"' : ''}>${ic(i, 17)}<span>${t}</span></a>`;
+  const tool = (h, i, t) => `<a class="tool ${toolsOpen() ? '' : 'locked'}" href="${h}" ${location.hash.startsWith(h) ? 'aria-current="page"' : ''}>${ic(i, 17)}<span>${t}</span>${toolsOpen() ? '' : `<span class="lk">${ic('lock', 13)}</span>`}</a>`;
   $('#side').innerHTML = `<a class="homelink" href="#/" ${!location.hash || location.hash === '#/' ? 'aria-current="page"' : ''}>${ic('home', 17)} Início</a>
     <a class="tool prep-link" href="#/preparacao" ${location.hash.startsWith('#/preparacao') ? 'aria-current="page"' : ''}>${ic('download', 17)}<span>Preparação do ambiente</span><span class="pd" style="--p:${prepCount() / PREP.length}" title="${prepCount()} de ${PREP.length} etapas"></span></a>
     <div class="side-h">Aulas</div>
-    <ol class="trail">${AULAS.map((a) => { const on = curA === a; const pr = aulaProg(a); return `<li data-acc="${a.acc}" class="${on ? 'open' : ''}"><a class="ta" href="#/aula/${a.n}" ${on && curP == null ? 'aria-current="page"' : ''}><span class="nb">${a.n}</span><span class="nm">${a.short}</span><span class="pd" style="--p:${pr.v / pr.tot}" title="${pr.v} de ${pr.tot} partes vistas"></span></a>${on ? `<ol class="parts">${a.parts.map((p, i) => `<li><a href="#/aula/${a.n}/${i + 1}" ${curP === i ? 'aria-current="page"' : ''}><span class="pk ${VISITED[pkey(a, i)] ? 'done' : ''}">${VISITED[pkey(a, i)] ? ic('check', 11) : i + 1}</span>${p.t}</a></li>`).join('')}</ol>` : ''}</li>`; }).join('')}</ol>
+    <ol class="trail">${AULAS.map((a) => { const on = curA === a; const pr = aulaProg(a); return `<li data-acc="${a.acc}" class="${on ? 'open' : ''}"><a class="ta" href="#/aula/${a.n}" ${on && curP == null ? 'aria-current="page"' : ''}><span class="nb">${a.n}</span><span class="nm">${a.short}</span>${isOpen(a) ? `<span class="pd" style="--p:${pr.v / pr.tot}" title="${pr.v} de ${pr.tot} partes vistas"></span>` : `<span class="lk" title="Ainda não liberada">${ic('lock', 13)}</span>`}</a>${on ? `<ol class="parts">${a.parts.map((p, i) => `<li><a href="#/aula/${a.n}/${i + 1}" ${curP === i ? 'aria-current="page"' : ''}><span class="pk ${VISITED[pkey(a, i)] ? 'done' : ''}">${VISITED[pkey(a, i)] ? ic('check', 11) : i + 1}</span>${p.t}</a></li>`).join('')}</ol>` : ''}</li>`; }).join('')}</ol>
     <div class="side-h">Ferramentas</div>
     ${tool('#/console', 'terminal', 'Console SQL')}${tool('#/prancheta', 'layers', 'Prancheta E-R')}${tool('#/comandos', 'code', 'Comandos SQL')}
     <div class="side-h">Complementar</div>
-    <ol class="trail">${[EXTRA].map((a) => { const on = curA === a; return `<li data-acc="${a.acc}" class="${on ? 'open' : ''}"><a class="ta" href="#/aula/extra" ${on && curP == null ? 'aria-current="page"' : ''}><span class="nb">+</span><span class="nm">${a.short}</span></a>${on ? `<ol class="parts">${a.parts.map((p, i) => `<li><a href="#/aula/extra/${i + 1}" ${curP === i ? 'aria-current="page"' : ''}><span class="pk ${VISITED[pkey(a, i)] ? 'done' : ''}">${VISITED[pkey(a, i)] ? ic('check', 11) : i + 1}</span>${p.t}</a></li>`).join('')}</ol>` : ''}</li>`; }).join('')}</ol>`;
+    <ol class="trail">${[EXTRA].map((a) => { const on = curA === a; return `<li data-acc="${a.acc}" class="${on ? 'open' : ''}"><a class="ta" href="#/aula/extra" ${on && curP == null ? 'aria-current="page"' : ''}><span class="nb">+</span><span class="nm">${a.short}</span>${isOpen(a) ? '' : `<span class="lk">${ic('lock', 13)}</span>`}</a>${on ? `<ol class="parts">${a.parts.map((p, i) => `<li><a href="#/aula/extra/${i + 1}" ${curP === i ? 'aria-current="page"' : ''}><span class="pk ${VISITED[pkey(a, i)] ? 'done' : ''}">${VISITED[pkey(a, i)] ? ic('check', 11) : i + 1}</span>${p.t}</a></li>`).join('')}</ol>` : ''}</li>`; }).join('')}</ol>`;
   $$('#side a').forEach((a) => a.addEventListener('click', () => toggleSide(false)));
 }
 
 /* ---------- início ---------- */
 function renderHome() {
   document.title = 'Banco de Dados · Especialização em Análise de Dados e IA';
-  const next = AULAS.find((a) => aulaProg(a).v < a.parts.length) || AULAS[0];
+  const abertas = AULAS.filter(isOpen);
+  const next = abertas.find((a) => aulaProg(a).v < a.parts.length) || abertas[0];
   const started = Object.keys(VISITED).length > 0;
   $('#view').innerHTML = `
   <section class="hero">
@@ -114,18 +123,18 @@ function renderHome() {
       <span class="eyebrow">${ic('spark', 14)} Especialização · Análise de Dados e IA</span>
       <h1>Banco de Dados</h1>
       <p class="hero-sub">Do modelo conceitual ao SQL e à integração com Python, em sete aulas com conceitos, laboratórios interativos, prática guiada e autoavaliação.</p>
-      <div class="btnrow"><a class="btn" href="#/aula/${next.n}">${started ? `Continuar: Aula ${next.n}` : 'Começar pela Aula 1'} ${ic('right', 16)}</a><a class="btn ghost" href="#/console">${ic('terminal', 16)} Abrir o console SQL</a></div>
+      <div class="btnrow">${next ? `<a class="btn" href="#/aula/${next.n}">${started ? `Continuar: Aula ${next.n}` : `Começar pela Aula ${next.n}`} ${ic('right', 16)}</a>` : `<a class="btn" href="#/preparacao">${ic('download', 16)} Comece pela preparação do ambiente</a>`}${toolsOpen() ? `<a class="btn ghost" href="#/console">${ic('terminal', 16)} Abrir o console SQL</a>` : next ? `<a class="btn ghost" href="#/preparacao">${ic('download', 16)} Preparação do ambiente</a>` : ''}</div>
       <div class="hero-meta"><span>${ic('book', 15)} 7 aulas</span><span>${ic('flask', 15)} ${ALL_AULAS().reduce((s, a) => s + a.parts.reduce((t, p) => t + p.E.length, 0), 0)} laboratórios</span><span>${ic('target', 15)} ${new Set(ALL_AULAS().flatMap((a) => a.parts.flatMap((p) => p.Q.map((x) => x.id)))).size} questões</span></div>
     </div>
-    <div class="hero-er"><div class="hero-er-h"><span>A base que você vai construir</span><span class="muted">${ic('move', 13)} arraste as entidades</span></div>${streamER()}</div>
+    ${isOpen(AULAS[2]) ? `<div class="hero-er"><div class="hero-er-h"><span>A base que você vai construir</span><span class="muted">${ic('move', 13)} arraste as entidades</span></div>${streamER()}</div>` : `<div class="hero-er hero-map"><div class="hero-er-h"><span>As ferramentas da disciplina</span><a class="muted" href="#/preparacao">${ic('download', 13)} como instalar</a></div>${prepMap()}</div>`}
   </section>
 
   <a class="prep-cta" href="#/preparacao"><span class="ti">${ic('download', 20)}</span><span class="pc-t"><b>Antes da primeira aula: prepare o seu computador</b><span>Tutoriais de instalação do MySQL, DBeaver, VS Code, Python e brModelo para Windows, macOS e Linux.</span></span><span class="pc-p">${prepCount()} de ${PREP.length} ${ic('right', 16)}</span></a>
   <h2 class="sec">As aulas</h2>
-  <div class="aulas">${AULAS.map((a) => { const pr = aulaProg(a); return `<a class="acard" data-acc="${a.acc}" href="#/aula/${a.n}"><div class="acard-top"><span class="anum">${String(a.n).padStart(2, '0')}</span><span class="aprog"><i style="width:${pr.v / pr.tot * 100}%"></i></span></div><h3>${a.title}</h3><p>${a.blurb}</p><ul class="aparts">${a.parts.map((p, i) => `<li class="${VISITED[pkey(a, i)] ? 'done' : ''}">${VISITED[pkey(a, i)] ? ic('check', 12) : '<i></i>'}${p.t}</li>`).join('')}</ul></a>`; }).join('')}</div>
+  <div class="aulas">${AULAS.map((a) => { const pr = aulaProg(a); return `<a class="acard ${isOpen(a) ? '' : 'locked'}" data-acc="${a.acc}" href="#/aula/${a.n}"><div class="acard-top"><span class="anum">${String(a.n).padStart(2, '0')}</span>${isOpen(a) ? `<span class="aprog"><i style="width:${pr.v / pr.tot * 100}%"></i></span>` : `<span class="soon">${ic('lock', 12)} Em breve</span>`}</div><h3>${a.title}</h3><p>${a.blurb}</p><ul class="aparts">${a.parts.map((p, i) => `<li class="${VISITED[pkey(a, i)] ? 'done' : ''}">${VISITED[pkey(a, i)] ? ic('check', 12) : '<i></i>'}${p.t}</li>`).join('')}</ul></a>`; }).join('')}</div>
 
   <h2 class="sec">Ferramentas</h2>
-  <div class="tools">
+  <div class="tools ${toolsOpen() ? '' : 'locked'}">
     <a class="tcard" href="#/console"><span class="ti">${ic('terminal', 20)}</span><b>Console SQL</b><span>Rode consultas no navegador, sobre a base streaming, sem instalar nada.</span></a>
     <a class="tcard" href="#/prancheta"><span class="ti">${ic('layers', 20)}</span><b>Prancheta E-R</b><span>Desenhe diagramas entidade-relacionamento e baixe em SVG.</span></a>
     <a class="tcard" href="#/comandos"><span class="ti">${ic('code', 20)}</span><b>Comandos SQL</b><span>Glossário com definição e exemplo de cada comando.</span></a>
@@ -139,7 +148,24 @@ function renderHome() {
 }
 
 /* ---------- aula ---------- */
+function renderLockedAula(a) {
+  const label = a.complementar ? 'Complementar' : 'Aula ' + String(a.n).padStart(2, '0');
+  document.title = `${a.complementar ? 'Complementar' : 'Aula ' + a.n} · Banco de Dados`;
+  $('#view').innerHTML = `<div class="aula" data-acc="${a.acc}">
+    <header class="ahead"><span class="eyebrow">${label}</span><h1>${a.title}</h1><p class="blurb">${a.blurb}</p></header>
+    <div class="lockcard">${ic('lock', 26)}<div><b>Conteúdo ainda não liberado</b><span>Esta aula será aberta pela professora na data do encontro. Enquanto isso, deixe o seu computador pronto.</span><a class="btn sm" href="#/preparacao">${ic('download', 15)} Preparação do ambiente</a></div></div>
+    <h2 class="group">O que vem nesta aula</h2>
+    <ol class="lockparts">${a.parts.map((pp, j) => `<li><span class="pn">${j + 1}</span><span class="pt"><b>${pp.t}</b><small>${pp.extra ? 'Opcional · ' : ''}${pp.d}</small></span></li>`).join('')}</ol>
+  </div>`;
+  buildSide(a, null); window.scrollTo(0, 0);
+}
+function renderLockedTool(name) {
+  document.title = name + ' · Banco de Dados';
+  $('#view').innerHTML = `<div class="page-head"><span class="eyebrow">${ic('lock', 14)} Ferramenta</span><h1>${name}</h1></div><div class="lockcard">${ic('lock', 26)}<div><b>Disponível a partir das aulas</b><span>As ferramentas do site serão liberadas junto com o conteúdo. Por enquanto, comece pela preparação do ambiente.</span><a class="btn sm" href="#/preparacao">${ic('download', 15)} Preparação do ambiente</a></div></div>`;
+  buildSide(); window.scrollTo(0, 0);
+}
 function renderAula(a, pi, tab, idx) {
+  if (!isOpen(a)) { renderLockedAula(a); return; }
   const p = a.parts[pi]; if (!p) { location.hash = `#/aula/${aulaKey(a)}`; return; }
   markVisit(pkey(a, pi));
   const tabs = TABS.filter((t) => p[t[3]].length);
@@ -287,6 +313,8 @@ function route() {
     renderAula(a, parts[2] ? Math.max(0, +parts[2] - 1) : 0, parts[3] || 'c', parts[4]);
     return;
   }
+  if (parts[0] === 'modo-professor') { store.set('bdesp_prof', true); location.hash = '#/'; location.reload(); return; }
+  if (['console', 'prancheta', 'comandos'].includes(parts[0]) && !toolsOpen()) { renderLockedTool({ console: 'Console SQL', prancheta: 'Prancheta E-R', comandos: 'Comandos SQL' }[parts[0]]); return; }
   if (parts[0] === 'console') { document.title = 'Console SQL · Banco de Dados'; buildSide(); renderConsole($('#view')); window.scrollTo(0, 0); return; }
   if (parts[0] === 'preparacao') { buildSide(); renderPreparacao($('#view')); window.scrollTo(0, 0); return; }
   if (parts[0] === 'prancheta') { buildSide(); renderPranchetaPage(); window.scrollTo(0, 0); return; }

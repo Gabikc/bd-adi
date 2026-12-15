@@ -55,6 +55,24 @@ assets/projeto/          arquivos para baixar: streaming.sql, criar_banco.sql, a
 - **Tipos de atividade:** `classify` (arrastar para categorias), `order` (ordenar), `cards` (cartões), `check` (checklist) e `qa` (exercício com resposta).
 - **Novo comando no glossário:** `js/glossario.js`.
 
+## Liberar o conteúdo para os alunos
+
+O arquivo `js/config.js` controla o que os alunos veem. Os títulos das aulas e das partes aparecem sempre; o conteúdo só abre para o que estiver liberado. A **Preparação do ambiente** fica sempre aberta.
+
+```js
+const LIBERACAO = {
+  aulas: [],            // ex.: [1] libera a Aula 1; [1, 2] libera as Aulas 1 e 2
+  complementar: false,  // SQL procedural
+  ferramentas: false,   // Console SQL, Prancheta E-R e Comandos SQL
+};
+```
+
+Para liberar uma aula: no GitHub, abra `js/config.js`, clique no lápis (Edit), mude a lista e clique em **Commit changes**. O site atualiza em um ou dois minutos.
+
+**Modo professora:** acrescente `#/modo-professor` ao endereço do site para ver todo o conteúdo naquele navegador. Uma faixa verde no topo indica o modo; o botão **Sair** volta à visão dos alunos.
+
+> O bloqueio é só na interface. Os arquivos do conteúdo continuam no repositório público, e quem souber procurar no código consegue lê-los.
+
 ## Publicar no GitHub Pages
 
 1. Envie todos os arquivos para a raiz do repositório.

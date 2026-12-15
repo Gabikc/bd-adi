@@ -160,13 +160,9 @@ con.close()`),
     errors: [['1045 Access denied', 'Senha ou usuário errados no código. Use os mesmos dados da conexão do DBeaver.'], ["2003 Can't connect to MySQL server", 'O MySQL não está rodando. Confira a etapa 1.'], ["ModuleNotFoundError: No module named 'mysql'", 'O ambiente virtual não está ativado, ou o VS Code está usando outro Python. Veja os erros da etapa 5.']] },
 ];
 
-function renderPreparacao(view) {
-  document.title = 'Preparação do ambiente · Banco de Dados';
-  const done = store.get('bdesp_prep', {});
-  let os = store.get('bdesp_os', null) || detectOS();
-  const mobile = os === 'mobile'; if (mobile) os = 'win';
+function prepMap() {
   const { t, r, arr, cyl, fig } = IL;
-  const mapa = fig(760, 236,
+  return fig(760, 236,
     r(16, 22, 170, 56, 's-box', 10) + t(101, 46, 'brModelo', 'tb') + t(101, 64, 'desenha o modelo', 'tsm') +
     arr(188, 54, 300, 84, 'a d') + t(246, 50, 'gera o SQL', 'tsm') +
     cyl(380, 62, 150, 70) + t(380, 124, 'MySQL Server', 'tb') + t(380, 168, 'guarda os dados · porta 3306', 'tsm') +
@@ -177,6 +173,13 @@ function renderPreparacao(view) {
     r(16, 150, 170, 56, 's-ok', 10) + t(101, 174, 'Navegador', 'tb') + t(101, 192, 'interface do mini projeto', 'tsm') +
     arr(572, 200, 188, 200, 'd') + t(380, 222, 'o Streamlit abre a interface no navegador', 'tsm'),
     'Como as ferramentas se encaixam. O MySQL fica no centro; DBeaver e Python se conectam a ele. O brModelo desenha o modelo que vira as tabelas.');
+}
+function renderPreparacao(view) {
+  document.title = 'Preparação do ambiente · Banco de Dados';
+  const done = store.get('bdesp_prep', {});
+  let os = store.get('bdesp_os', null) || detectOS();
+  const mobile = os === 'mobile'; if (mobile) os = 'win';
+  const mapa = prepMap();
   const count = () => PREP.filter((s) => done[s.id]).length;
   view.innerHTML = `<div class="prep" data-acc="a7">
     <header class="ahead">
