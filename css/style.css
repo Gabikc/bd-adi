@@ -76,7 +76,7 @@ kbd{font:500 .74em var(--mf);padding:1px 5px;border-radius:5px;border:1px solid 
 /* ===== Cabeçalho ===== */
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;display:flex;align-items:center;gap:10px;height:60px;padding:0 18px;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);min-width:0}
-.brand .logo{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:#4F5BD5;color:#fff;flex:none}
+.brand .logo{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:#FFFFFF;color:#18181B;border:1px solid #D4D4D8;flex:none}
 .brand .bt{display:flex;flex-direction:column;line-height:1.15;min-width:0}
 .brand b{font:650 .98rem var(--hf);letter-spacing:-.02em}
 .brand small{color:var(--muted);font-size:.74rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
